@@ -1,0 +1,6 @@
+{
+  "name": "Soch. Satire. Sanskar.",
+  "description": "A modern Indian digital magazine and social commentary platform blending Spirituality, Mad Advertising Satire, and Current Affairs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

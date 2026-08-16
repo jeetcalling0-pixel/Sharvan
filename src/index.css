@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-main: #FAF7F0;
+    --text-main: #171717;
+    --card-bg: #FFFFFF;
+    --card-border: rgba(23, 23, 23, 0.08);
+    --saffron: #F59E0B;
+    --saffron-dark: #D97706;
+    --charcoal: #171717;
+    --muted-grey: #6B7280;
+    --deep-red: #B91C1C;
+  }
+
+  .dark {
+    --bg-main: #121212;
+    --text-main: #F4F4F5;
+    --card-bg: #1C1C1E;
+    --card-border: rgba(255, 255, 255, 0.1);
+    --saffron: #FBBF24;
+    --saffron-dark: #F59E0B;
+    --charcoal: #0D0D0E;
+    --muted-grey: #9CA3AF;
+    --deep-red: #EF4444;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  }
+}
+
+.font-serif-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-sans-modern {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.font-brand-display {
+  font-family: 'Rozha One', 'Playfair Display', serif;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.3);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.6);
+}
