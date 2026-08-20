@@ -1,8 +1,10 @@
-import { CommentItem } from '../types';
-import { INITIAL_COMMENTS } from '../data/siteData';
+import { Article, MemePost, CommentItem } from '../types';
+import { SAMPLE_ARTICLES, SAMPLE_MEMES, INITIAL_COMMENTS } from '../data/siteData';
 
 const STORAGE_KEYS = {
-  COMMENTS: 'sss_comments_data',
+  ARTICLES: 'sss_custom_articles_v2',
+  MEMES: 'sss_custom_memes_v2',
+  COMMENTS: 'sss_comments_data_v2',
   LIKED_POSTS: 'sss_liked_posts',
   BOOKMARKED_POSTS: 'sss_bookmarked_posts',
   SUBSCRIBERS: 'sss_newsletter_subscribers',
@@ -10,7 +12,145 @@ const STORAGE_KEYS = {
   RECENT_SEARCHES: 'sss_recent_searches',
 };
 
-// Comments Management (LocalStorage + expandable to Supabase / Firebase)
+// Broadcast channel / custom event helper for live reactivity across components
+export const notifyContentChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sss_content_updated'));
+  }
+};
+
+// ================= ARTICLES MANAGEMENT =================
+
+export function getAllArticles(): Article[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ARTICLES);
+    if (!raw) {
+      // Seed with sample articles if none exists
+      localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(SAMPLE_ARTICLES));
+      return SAMPLE_ARTICLES;
+    }
+    const list: Article[] = JSON.parse(raw);
+    return Array.isArray(list) && list.length > 0 ? list : SAMPLE_ARTICLES;
+  } catch {
+    return SAMPLE_ARTICLES;
+  }
+}
+
+export function getArticleBySlug(slug: string): Article | undefined {
+  const articles = getAllArticles();
+  return articles.find((a) => a.slug === slug);
+}
+
+export function getArticlesByCategory(category: string): Article[] {
+  const articles = getAllArticles();
+  return articles.filter((a) => a.category === category);
+}
+
+export function saveArticle(article: Article): Article {
+  try {
+    const existing = getAllArticles();
+    const index = existing.findIndex((a) => a.id === article.id || a.slug === article.slug);
+    
+    let updated: Article[];
+    if (index >= 0) {
+      updated = [...existing];
+      updated[index] = { ...existing[index], ...article };
+    } else {
+      updated = [article, ...existing];
+    }
+    
+    localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(updated));
+    notifyContentChanged();
+    return article;
+  } catch (err) {
+    console.error('Failed to save article:', err);
+    return article;
+  }
+}
+
+export function deleteArticle(id: string): boolean {
+  try {
+    const existing = getAllArticles();
+    const updated = existing.filter((a) => a.id !== id);
+    localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(updated));
+    notifyContentChanged();
+    return true;
+  } catch (err) {
+    console.error('Failed to delete article:', err);
+    return false;
+  }
+}
+
+// ================= MEMES / AD SATIRE MANAGEMENT =================
+
+export function getAllMemes(): MemePost[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.MEMES);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.MEMES, JSON.stringify(SAMPLE_MEMES));
+      return SAMPLE_MEMES;
+    }
+    const list: MemePost[] = JSON.parse(raw);
+    return Array.isArray(list) && list.length > 0 ? list : SAMPLE_MEMES;
+  } catch {
+    return SAMPLE_MEMES;
+  }
+}
+
+export function getMemeById(id: string): MemePost | undefined {
+  const memes = getAllMemes();
+  return memes.find((m) => m.id === id);
+}
+
+export function saveMeme(meme: MemePost): MemePost {
+  try {
+    const existing = getAllMemes();
+    const index = existing.findIndex((m) => m.id === meme.id);
+    
+    let updated: MemePost[];
+    if (index >= 0) {
+      updated = [...existing];
+      updated[index] = { ...existing[index], ...meme };
+    } else {
+      updated = [meme, ...existing];
+    }
+    
+    localStorage.setItem(STORAGE_KEYS.MEMES, JSON.stringify(updated));
+    notifyContentChanged();
+    return meme;
+  } catch (err) {
+    console.error('Failed to save meme:', err);
+    return meme;
+  }
+}
+
+export function deleteMeme(id: string): boolean {
+  try {
+    const existing = getAllMemes();
+    const updated = existing.filter((m) => m.id !== id);
+    localStorage.setItem(STORAGE_KEYS.MEMES, JSON.stringify(updated));
+    notifyContentChanged();
+    return true;
+  } catch (err) {
+    console.error('Failed to delete meme:', err);
+    return false;
+  }
+}
+
+// Reset data back to default sample content
+export function resetToDefaultContent() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(SAMPLE_ARTICLES));
+    localStorage.setItem(STORAGE_KEYS.MEMES, JSON.stringify(SAMPLE_MEMES));
+    localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(INITIAL_COMMENTS));
+    notifyContentChanged();
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+// ================= COMMENTS MANAGEMENT =================
+
 export function getCommentsForPost(postId: string): CommentItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.COMMENTS);
@@ -19,6 +159,15 @@ export function getCommentsForPost(postId: string): CommentItem[] {
   } catch {
     return INITIAL_COMMENTS[postId] || [];
   }
+}
+
+export function getCommentsCountForPost(postId: string): number {
+  const comments = getCommentsForPost(postId);
+  let total = comments.length;
+  comments.forEach((c) => {
+    if (c.replies) total += c.replies.length;
+  });
+  return total;
 }
 
 export function saveCommentForPost(postId: string, comment: Omit<CommentItem, 'id' | 'date'>): CommentItem {
@@ -47,6 +196,10 @@ export function saveCommentForPost(postId: string, comment: Omit<CommentItem, 'i
     
     store[postId] = [newComment, ...store[postId]];
     localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(store));
+
+    // Also update commentsCount on the corresponding article or meme
+    updatePostCommentCount(postId, store[postId].length);
+    notifyContentChanged();
   } catch (err) {
     console.warn('Failed to persist comment locally:', err);
   }
@@ -86,6 +239,7 @@ export function addReplyToComment(postId: string, parentCommentId: string, reply
 
     store[postId] = updated;
     localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(store));
+    notifyContentChanged();
   } catch (err) {
     console.warn('Failed to add reply:', err);
   }
@@ -93,7 +247,61 @@ export function addReplyToComment(postId: string, parentCommentId: string, reply
   return newReply;
 }
 
-// Liked Posts
+export function toggleCommentLike(postId: string, commentId: string): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.COMMENTS);
+    const store: Record<string, CommentItem[]> = raw ? JSON.parse(raw) : { ...INITIAL_COMMENTS };
+    const list = store[postId] || INITIAL_COMMENTS[postId] || [];
+
+    let isLikedNow = false;
+    const updated = list.map((item) => {
+      if (item.id === commentId) {
+        const currentLikes = item.likes || 0;
+        item.likes = currentLikes + 1;
+        isLikedNow = true;
+      } else if (item.replies) {
+        item.replies = item.replies.map((r) => {
+          if (r.id === commentId) {
+            r.likes = (r.likes || 0) + 1;
+            isLikedNow = true;
+          }
+          return r;
+        });
+      }
+      return item;
+    });
+
+    store[postId] = updated;
+    localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(store));
+    notifyContentChanged();
+    return isLikedNow;
+  } catch (e) {
+    console.warn(e);
+    return false;
+  }
+}
+
+function updatePostCommentCount(postId: string, count: number) {
+  // Update article if exists
+  const articles = getAllArticles();
+  const artIdx = articles.findIndex((a) => a.id === postId);
+  if (artIdx >= 0) {
+    articles[artIdx].commentsCount = count;
+    localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(articles));
+    return;
+  }
+
+  // Update meme if exists
+  const memes = getAllMemes();
+  const memeIdx = memes.findIndex((m) => m.id === postId);
+  if (memeIdx >= 0) {
+    memes[memeIdx].commentsCount = count;
+    localStorage.setItem(STORAGE_KEYS.MEMES, JSON.stringify(memes));
+  }
+}
+
+// ================= LIKES & BOOKMARKS =================
+
 export function getLikedPosts(): string[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.LIKED_POSTS);
@@ -115,7 +323,6 @@ export function toggleLikedPost(postId: string): boolean {
   }
 }
 
-// Bookmarked Posts
 export function getBookmarkedPosts(): string[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.BOOKMARKED_POSTS);
@@ -137,7 +344,8 @@ export function toggleBookmarkedPost(postId: string): boolean {
   }
 }
 
-// Newsletter Subscriptions
+// ================= NEWSLETTER & SEARCHES =================
+
 export function saveSubscriber(email: string): boolean {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SUBSCRIBERS);
@@ -152,7 +360,6 @@ export function saveSubscriber(email: string): boolean {
   }
 }
 
-// Recent Searches
 export function getRecentSearches(): string[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.RECENT_SEARCHES);
@@ -173,12 +380,12 @@ export function addRecentSearch(query: string) {
   }
 }
 
-// Theme Preference
+// ================= THEME PREFERENCE =================
+
 export function getStoredTheme(): 'light' | 'dark' {
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.THEME);
     if (saved === 'dark' || saved === 'light') return saved;
-    // Check system preference
     if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
     }

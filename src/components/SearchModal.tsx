@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, X, BookOpen, Sparkles, Flame, Clock, ArrowRight } from 'lucide-react';
-import { SAMPLE_ARTICLES, SAMPLE_MEMES } from '../data/siteData';
+import { getAllArticles, getAllMemes, getRecentSearches, addRecentSearch } from '../utils/storage';
 import { SearchResultItem } from '../types';
-import { getRecentSearches, addRecentSearch } from '../utils/storage';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -39,7 +38,10 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   }, [isOpen, onClose]);
 
   const allSearchItems: SearchResultItem[] = useMemo(() => {
-    const articleItems: SearchResultItem[] = SAMPLE_ARTICLES.map((art) => ({
+    const articles = getAllArticles();
+    const memes = getAllMemes();
+
+    const articleItems: SearchResultItem[] = articles.map((art) => ({
       type: 'article',
       id: art.id,
       slug: art.slug,
@@ -50,7 +52,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       image: art.image,
     }));
 
-    const memeItems: SearchResultItem[] = SAMPLE_MEMES.map((meme) => ({
+    const memeItems: SearchResultItem[] = memes.map((meme) => ({
       type: 'meme',
       id: meme.id,
       slug: meme.slug,
@@ -62,7 +64,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     }));
 
     return [...articleItems, ...memeItems];
-  }, []);
+  }, [isOpen]);
 
   const filteredResults = useMemo(() => {
     if (!query.trim()) return [];
@@ -114,14 +116,14 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-1"
+              className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-1 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           )}
           <button
             onClick={onClose}
-            className="px-2 py-1 text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 rounded-md hover:bg-zinc-300 dark:hover:bg-zinc-700 transition-colors"
+            className="px-2 py-1 text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 rounded-md hover:bg-zinc-300 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
           >
             ESC
           </button>
@@ -139,7 +141,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             <button
               key={cat.id}
               onClick={() => setFilterCategory(cat.id)}
-              className={`px-3 py-1 rounded-full whitespace-nowrap font-medium transition-colors ${
+              className={`px-3 py-1 rounded-full whitespace-nowrap font-medium transition-colors cursor-pointer ${
                 filterCategory === cat.id
                   ? 'bg-amber-500 text-zinc-950 font-semibold'
                   : 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300 dark:hover:bg-zinc-700'
@@ -165,7 +167,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                     <button
                       key={i}
                       onClick={() => handleRecentClick(term)}
-                      className="text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 text-zinc-800 dark:text-zinc-200 transition-all text-left flex items-center gap-1.5"
+                      className="text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 text-zinc-800 dark:text-zinc-200 transition-all text-left flex items-center gap-1.5 cursor-pointer"
                     >
                       <Search className="w-3 h-3 text-amber-500" />
                       <span>{term}</span>

@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Heart, Bookmark, Share2, ArrowLeft, MessageSquare, Quote, Sparkles, User } from 'lucide-react';
+import { Clock, Heart, Bookmark, Share2, ArrowLeft, MessageSquare, Quote, Sparkles, User, Edit3 } from 'lucide-react';
 import { Article } from '../types';
 import { SAMPLE_ARTICLES } from '../data/siteData';
 import { ReadingProgressBar } from '../components/ReadingProgressBar';
 import { CommentsSection } from '../components/CommentsSection';
 import { ContentCard } from '../components/ContentCard';
 import { ContactStrip } from '../components/ContactStrip';
-import { toggleLikedPost, getLikedPosts, toggleBookmarkedPost, getBookmarkedPosts } from '../utils/storage';
+import { toggleLikedPost, getLikedPosts, toggleBookmarkedPost, getBookmarkedPosts, getArticleBySlug, getAllArticles } from '../utils/storage';
 
 interface ArticleDetailPageProps {
   slug: string;
   onNavigate: (path: string) => void;
   onReadArticle: (slug: string) => void;
   onOpenShareModal: (article: Article) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
@@ -23,33 +23,42 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
   onOpenShareModal,
   onToast,
 }) => {
-  const article = SAMPLE_ARTICLES.find((a) => a.slug === slug) || SAMPLE_ARTICLES[0];
+  const [allArticles, setAllArticles] = useState<Article[]>(() => getAllArticles());
+  const article = allArticles.find((a) => a.slug === slug) || getArticleBySlug(slug) || SAMPLE_ARTICLES[0];
 
   const [isLiked, setIsLiked] = useState(() => getLikedPosts().includes(article.id));
   const [likesCount, setLikesCount] = useState(article.likesCount);
   const [isBookmarked, setIsBookmarked] = useState(() => getBookmarkedPosts().includes(article.id));
 
   useEffect(() => {
+    const handleContentUpdated = () => {
+      setAllArticles(getAllArticles());
+    };
+    window.addEventListener('sss_content_updated', handleContentUpdated);
+    return () => window.removeEventListener('sss_content_updated', handleContentUpdated);
+  }, []);
+
+  useEffect(() => {
     setIsLiked(getLikedPosts().includes(article.id));
     setLikesCount(article.likesCount);
     setIsBookmarked(getBookmarkedPosts().includes(article.id));
     window.scrollTo(0, 0);
-  }, [article]);
+  }, [article, slug]);
 
   const handleLike = () => {
     const newLiked = toggleLikedPost(article.id);
     setIsLiked(newLiked);
     setLikesCount((prev) => (newLiked ? prev + 1 : prev - 1));
-    onToast(newLiked ? 'Liked story!' : 'Removed from likes');
+    onToast(newLiked ? 'Liked story!' : 'Removed from likes', 'success');
   };
 
   const handleBookmark = () => {
     const newBookmarked = toggleBookmarkedPost(article.id);
     setIsBookmarked(newBookmarked);
-    onToast(newBookmarked ? 'Story saved to bookmarks' : 'Removed from bookmarks');
+    onToast(newBookmarked ? 'Story saved to bookmarks' : 'Removed from bookmarks', 'info');
   };
 
-  const relatedArticles = SAMPLE_ARTICLES.filter(
+  const relatedArticles = allArticles.filter(
     (a) => a.category === article.category && a.id !== article.id
   ).slice(0, 3);
 
@@ -72,14 +81,23 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
       {/* Reading Progress Bar */}
       <ReadingProgressBar />
 
-      {/* Top Breadcrumb Navigation */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-8 pb-4">
+      {/* Top Breadcrumb Navigation & Owner Edit Shortcut */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-8 pb-4 flex items-center justify-between">
         <button
           onClick={() => onNavigate(`/${article.category}`)}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors font-sans-modern"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors font-sans-modern cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to {getCategoryLabel(article.category)}</span>
+        </button>
+
+        <button
+          onClick={() => onNavigate(`/publish?edit=${article.id}`)}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-zinc-500 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+          title="Edit this article in Publisher Studio"
+        >
+          <Edit3 className="w-3.5 h-3.5" />
+          <span>Owner Edit</span>
         </button>
       </div>
 
@@ -165,7 +183,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
             <button
               onClick={() => onOpenShareModal(article)}
               className="p-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
-              title="Share"
+              title="Share story via WhatsApp, Email & Socials"
             >
               <Share2 className="w-4 h-4" />
               <span className="hidden sm:inline">Share</span>
@@ -202,7 +220,6 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
         {/* Content Paragraphs */}
         <div className="space-y-6 text-base sm:text-lg text-zinc-800 dark:text-zinc-200 font-sans-modern leading-[1.8]">
           {article.content.map((paragraph, index) => {
-            // Insert pull quote after second paragraph if exists
             const showPullQuote = index === 2 && article.pullQuote;
 
             return (
@@ -255,10 +272,10 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
           </div>
         </div>
 
-        {/* Share Bar at bottom of story */}
+        {/* Social Share Bar with WhatsApp & Email */}
         <div className="mt-10 p-5 rounded-2xl bg-zinc-100 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <span className="text-sm font-bold font-serif-editorial text-zinc-800 dark:text-zinc-200">
-            Enjoyed this piece? Share it with a friend or colleague.
+            Enjoyed this perspective? Share it via WhatsApp, Email, or Socials.
           </span>
           <button
             onClick={() => onOpenShareModal(article)}
@@ -269,7 +286,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
           </button>
         </div>
 
-        {/* Interactive Comments Section */}
+        {/* Interactive Comments & Visitor Dialogue */}
         <CommentsSection
           postId={article.id}
           postTitle={article.title}

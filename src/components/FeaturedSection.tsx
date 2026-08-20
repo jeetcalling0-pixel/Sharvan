@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowRight, Sparkles, Compass, Flame, Shield } from 'lucide-react';
-import { SAMPLE_ARTICLES } from '../data/siteData';
+import { getAllArticles } from '../utils/storage';
+import { Article } from '../types';
 
 interface FeaturedSectionProps {
   onReadArticle: (slug: string) => void;
@@ -11,10 +12,25 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({
   onReadArticle,
   onNavigateCategory,
 }) => {
-  // Find the top featured story for each of the 3 pillars
-  const spiritualityHero = SAMPLE_ARTICLES.find((a) => a.id === 'sp-1') || SAMPLE_ARTICLES[0];
-  const madAdHero = SAMPLE_ARTICLES.find((a) => a.id === 'mad-1') || SAMPLE_ARTICLES[3];
-  const politicsHero = SAMPLE_ARTICLES.find((a) => a.id === 'pol-1') || SAMPLE_ARTICLES[5];
+  const [articles, setArticles] = useState<Article[]>(() => getAllArticles());
+
+  useEffect(() => {
+    const handleContentUpdated = () => {
+      setArticles(getAllArticles());
+    };
+    window.addEventListener('sss_content_updated', handleContentUpdated);
+    return () => window.removeEventListener('sss_content_updated', handleContentUpdated);
+  }, []);
+
+  // Find the top featured or first story for each of the 3 pillars
+  const spiritualityHero = articles.find((a) => a.category === 'spirituality' && a.isFeatured) ||
+    articles.find((a) => a.category === 'spirituality') || articles[0];
+
+  const madAdHero = articles.find((a) => a.category === 'mad-advertising' && a.isFeatured) ||
+    articles.find((a) => a.category === 'mad-advertising') || articles[1] || articles[0];
+
+  const politicsHero = articles.find((a) => a.category === 'politics' && a.isFeatured) ||
+    articles.find((a) => a.category === 'politics') || articles[2] || articles[0];
 
   const featuredItems = [
     {

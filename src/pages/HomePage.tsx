@@ -1,11 +1,11 @@
-import React from 'react';
-import { ArrowRight, Compass, Flame, Shield, TrendingUp, Sparkles, MessageSquare, Clock } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowRight, Compass, Flame, Shield, TrendingUp, Sparkles, MessageSquare, Clock, PenTool } from 'lucide-react';
 import { Hero } from '../components/Hero';
 import { FeaturedSection } from '../components/FeaturedSection';
 import { ContentCard } from '../components/ContentCard';
 import { MemeCard } from '../components/MemeCard';
 import { ContactStrip } from '../components/ContactStrip';
-import { SAMPLE_ARTICLES, SAMPLE_MEMES } from '../data/siteData';
+import { getAllArticles, getAllMemes } from '../utils/storage';
 import { Article, MemePost } from '../types';
 
 interface HomePageProps {
@@ -25,11 +25,23 @@ export const HomePage: React.FC<HomePageProps> = ({
   onShareMeme,
   onToast,
 }) => {
-  const spiritualityArticles = SAMPLE_ARTICLES.filter((a) => a.category === 'spirituality');
-  const madAdArticles = SAMPLE_ARTICLES.filter((a) => a.category === 'mad-advertising');
-  const politicsArticles = SAMPLE_ARTICLES.filter((a) => a.category === 'politics');
-  const mostDiscussedArticles = [...SAMPLE_ARTICLES].sort((a, b) => b.commentsCount - a.commentsCount).slice(0, 3);
-  const latestMemes = SAMPLE_MEMES.slice(0, 3);
+  const [articles, setArticles] = useState<Article[]>(() => getAllArticles());
+  const [memes, setMemes] = useState<MemePost[]>(() => getAllMemes());
+
+  useEffect(() => {
+    const handleContentUpdated = () => {
+      setArticles(getAllArticles());
+      setMemes(getAllMemes());
+    };
+    window.addEventListener('sss_content_updated', handleContentUpdated);
+    return () => window.removeEventListener('sss_content_updated', handleContentUpdated);
+  }, []);
+
+  const spiritualityArticles = articles.filter((a) => a.category === 'spirituality');
+  const madAdArticles = articles.filter((a) => a.category === 'mad-advertising');
+  const politicsArticles = articles.filter((a) => a.category === 'politics');
+  const mostDiscussedArticles = [...articles].sort((a, b) => b.commentsCount - a.commentsCount).slice(0, 3);
+  const latestMemes = memes.slice(0, 3);
 
   const scrollToFeatured = () => {
     const el = document.getElementById('featured-section');
@@ -77,13 +89,24 @@ export const HomePage: React.FC<HomePageProps> = ({
               </p>
             </div>
 
-            <button
-              onClick={() => onNavigate('/spirituality')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500 hover:text-zinc-950 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-bold transition-all w-fit cursor-pointer"
-            >
-              <span>View All Spirituality Stories</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onNavigate('/publish?category=spirituality')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500 hover:text-zinc-950 text-amber-800 dark:text-amber-300 text-xs font-bold transition-all cursor-pointer"
+                title="Write spirituality post"
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span>Write Story</span>
+              </button>
+
+              <button
+                onClick={() => onNavigate('/spirituality')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#171717] text-white dark:bg-zinc-100 dark:text-zinc-950 hover:bg-amber-600 dark:hover:bg-amber-400 text-xs sm:text-sm font-bold transition-all w-fit cursor-pointer"
+              >
+                <span>View All Stories</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -119,13 +142,24 @@ export const HomePage: React.FC<HomePageProps> = ({
               </p>
             </div>
 
-            <button
-              onClick={() => onNavigate('/mad-advertising')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500/15 hover:bg-red-600 hover:text-white text-red-700 dark:text-red-300 text-xs sm:text-sm font-bold transition-all w-fit cursor-pointer"
-            >
-              <span>Explore All Mad Ads & Memes</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onNavigate('/publish?category=mad-advertising')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-600 hover:text-white text-red-700 dark:text-red-300 text-xs font-bold transition-all cursor-pointer"
+                title="Post ad roast"
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span>Post Roast</span>
+              </button>
+
+              <button
+                onClick={() => onNavigate('/mad-advertising')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold transition-all w-fit cursor-pointer"
+              >
+                <span>Explore Memes & Roasts</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -161,13 +195,24 @@ export const HomePage: React.FC<HomePageProps> = ({
               </p>
             </div>
 
-            <button
-              onClick={() => onNavigate('/politics')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-[#171717] hover:text-white dark:hover:bg-zinc-100 dark:hover:text-zinc-950 text-zinc-800 dark:text-zinc-200 text-xs sm:text-sm font-bold transition-all w-fit cursor-pointer"
-            >
-              <span>View All Political Commentary</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onNavigate('/publish?category=politics')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-all cursor-pointer"
+                title="Write political column"
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span>Write Column</span>
+              </button>
+
+              <button
+                onClick={() => onNavigate('/politics')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-amber-600 dark:hover:bg-amber-400 text-xs sm:text-sm font-bold transition-all w-fit cursor-pointer"
+              >
+                <span>View All Political Commentary</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -240,7 +285,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* 7. Contact Strip (On EVERY Page as requested) */}
+      {/* 7. Contact Strip */}
       <ContactStrip onNavigate={onNavigate} />
 
     </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Sun, Moon, Menu, X, Flame, Sparkles, BookOpen, ShieldAlert, Heart, ChevronRight } from 'lucide-react';
+import { Search, Sun, Moon, Menu, X, Flame, Sparkles, BookOpen, PenTool, ShieldAlert, Heart, ChevronRight } from 'lucide-react';
 import { SITE_CONFIG } from '../data/siteData';
 
 interface NavbarProps {
@@ -86,7 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={link.path}
                   onClick={() => handleNavClick(link.path)}
-                  className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all relative font-sans-modern flex items-center gap-1.5 ${
+                  className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all relative font-sans-modern flex items-center gap-1.5 cursor-pointer ${
                     isActive
                       ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 font-bold'
                       : 'text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
@@ -106,12 +106,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Right Actions: Search, Theme Toggle, Mobile Menu Trigger */}
+          {/* Right Actions: Write/Publish CTA, Search, Theme Toggle, Mobile Menu Trigger */}
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* Owner Write / Publish Button */}
+            <button
+              onClick={() => handleNavClick('/publish')}
+              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer font-sans-modern"
+              title="Publish new story or meme (Owner Studio)"
+            >
+              <PenTool className="w-3.5 h-3.5" />
+              <span>Write & Post</span>
+            </button>
+
             {/* Search Trigger Button */}
             <button
               onClick={onOpenSearch}
-              className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700"
+              className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 cursor-pointer"
               aria-label="Open search dialog"
               title="Search (Ctrl + K)"
             >
@@ -127,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Dark/Light Mode Toggle */}
             <button
               onClick={onToggleTheme}
-              className="p-2 rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="p-2 rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
             >
@@ -141,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile Hamburger Toggle Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2.5 rounded-lg text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="lg:hidden p-2.5 rounded-lg text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -160,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={link.path}
                   onClick={() => handleNavClick(link.path)}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold transition-all min-h-[48px] ${
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold transition-all min-h-[48px] cursor-pointer ${
                     isActive
                       ? 'bg-amber-500 text-zinc-950 font-bold shadow-xs'
                       : 'text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
@@ -181,6 +191,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               );
             })}
+
+            {/* Mobile Write & Post CTA */}
+            <button
+              onClick={() => handleNavClick('/publish')}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-base font-bold bg-amber-500 text-zinc-950 shadow-md cursor-pointer mt-2"
+            >
+              <PenTool className="w-4 h-4" />
+              <span>Owner Studio: Write & Post</span>
+            </button>
           </div>
 
           {/* Mobile Quick Action Strip */}

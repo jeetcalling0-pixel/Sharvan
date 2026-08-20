@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Flame, Sparkles, Share2, PlusCircle, X, Send, Filter, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Flame, Sparkles, Share2, PlusCircle, X, Send, Filter, CheckCircle2, PenTool, BookOpen } from 'lucide-react';
 import { MemeCard } from '../components/MemeCard';
 import { ContentCard } from '../components/ContentCard';
 import { ContactStrip } from '../components/ContactStrip';
-import { SAMPLE_MEMES, SAMPLE_ARTICLES } from '../data/siteData';
+import { getAllArticles, getAllMemes, saveMeme } from '../utils/storage';
 import { MemePost, Article } from '../types';
 
 interface MadAdvertisingPageProps {
@@ -12,7 +12,7 @@ interface MadAdvertisingPageProps {
   onShareArticle: (article: Article) => void;
   onOpenMemeComments: (meme: MemePost) => void;
   onShareMeme: (title: string, url?: string) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
@@ -29,7 +29,19 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
   const [submissionBrand, setSubmissionBrand] = useState('');
   const [submissionCaption, setSubmissionCaption] = useState('');
   const [submissionCategory, setSubmissionCategory] = useState('Advertising Fails');
-  const [memesList, setMemesList] = useState<MemePost[]>(SAMPLE_MEMES);
+  const [memesList, setMemesList] = useState<MemePost[]>(() => getAllMemes());
+  const [madArticles, setMadArticles] = useState<Article[]>(() =>
+    getAllArticles().filter((a) => a.category === 'mad-advertising')
+  );
+
+  useEffect(() => {
+    const handleContentUpdated = () => {
+      setMemesList(getAllMemes());
+      setMadArticles(getAllArticles().filter((a) => a.category === 'mad-advertising'));
+    };
+    window.addEventListener('sss_content_updated', handleContentUpdated);
+    return () => window.removeEventListener('sss_content_updated', handleContentUpdated);
+  }, []);
 
   const categories = [
     { id: 'all', label: 'All Ad Madness' },
@@ -41,8 +53,6 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
     { id: 'Funny Campaigns', label: 'Funny Campaigns' },
   ];
 
-  const madArticles = SAMPLE_ARTICLES.filter((a) => a.category === 'mad-advertising');
-
   const filteredMemes = activeCategory === 'all'
     ? memesList
     : memesList.filter((m) => m.categoryTag === activeCategory);
@@ -50,17 +60,17 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
   const handleSubmittal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!submissionTitle || !submissionCaption) {
-      onToast('Please fill in title and caption');
+      onToast('Please fill in title and caption', 'error');
       return;
     }
 
     const newMeme: MemePost = {
       id: `user-meme-${Date.now()}`,
       slug: submissionTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      title: submissionTitle,
-      caption: submissionCaption,
+      title: submissionTitle.trim(),
+      caption: submissionCaption.trim(),
       image: "https://images.unsplash.com/photo-1542744094-3a31f272c490?auto=format&fit=crop&q=80&w=800",
-      brandOrSubject: submissionBrand || 'Indian Brand',
+      brandOrSubject: submissionBrand.trim() || 'Indian Brand',
       categoryTag: submissionCategory as any,
       author: 'Community Contributor',
       date: 'Just now',
@@ -70,12 +80,12 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
       viralScore: '⚡ 8.5/10',
     };
 
-    setMemesList([newMeme, ...memesList]);
+    saveMeme(newMeme);
     setSubmitModalOpen(false);
     setSubmissionTitle('');
     setSubmissionBrand('');
     setSubmissionCaption('');
-    onToast('Satire submitted! Posted to gallery.');
+    onToast('Satire submitted! Posted to gallery.', 'success');
   };
 
   return (
@@ -102,49 +112,59 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
             Dissecting billboard delusions, startup hyperbole, FMCG melodrama, and the glorious madness of Indian commercial culture.
           </p>
 
-          {/* Action to submit meme/ad */}
-          <div className="mt-6">
+          {/* Owner & Community Actions */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
-              onClick={() => setSubmitModalOpen(true)}
+              onClick={() => onNavigate('/publish?category=mad-advertising')}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-red-500/25 transition-all cursor-pointer font-sans-modern"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>Submit an Ad Satire / Meme</span>
+              <PenTool className="w-4 h-4" />
+              <span>Owner Post: Write Satire Article / Meme</span>
+            </button>
+
+            <button
+              onClick={() => setSubmitModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer font-sans-modern"
+            >
+              <PlusCircle className="w-4 h-4 text-red-500" />
+              <span>Quick Community Submit</span>
             </button>
           </div>
         </div>
       </section>
 
       {/* Editorial Long-reads on Mad Advertising */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 mb-12">
-        <div className="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-zinc-200/80 dark:border-zinc-800 shadow-xl">
-          <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-100 dark:border-zinc-800">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400 font-sans-modern block">
-                Editorial Deep Dives
+      {madArticles.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 mb-12">
+          <div className="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-zinc-200/80 dark:border-zinc-800 shadow-xl">
+            <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-100 dark:border-zinc-800">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400 font-sans-modern block">
+                  Editorial Deep Dives
+                </span>
+                <h3 className="text-xl sm:text-2xl font-bold font-serif-editorial text-zinc-900 dark:text-zinc-50">
+                  Featured Brand Roasts
+                </h3>
+              </div>
+              <span className="text-xs text-zinc-400 font-sans-modern hidden sm:inline">
+                Longform analysis & cultural satire
               </span>
-              <h3 className="text-xl sm:text-2xl font-bold font-serif-editorial text-zinc-900 dark:text-zinc-50">
-                Featured Brand Roasts
-              </h3>
             </div>
-            <span className="text-xs text-zinc-400 font-sans-modern hidden sm:inline">
-              Longform analysis & cultural satire
-            </span>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {madArticles.map((art) => (
-              <ContentCard
-                key={art.id}
-                article={art}
-                onRead={onReadArticle}
-                onShare={onShareArticle}
-                onToast={onToast}
-              />
-            ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {madArticles.map((art) => (
+                <ContentCard
+                  key={art.id}
+                  article={art}
+                  onRead={onReadArticle}
+                  onShare={onShareArticle}
+                  onToast={onToast}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Category Filter Chips */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
@@ -166,7 +186,7 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
         </div>
       </section>
 
-      {/* Meme / Satire Responsive Grid */}
+      {/* Meme / Satire Responsive Grid with Interactive Discussions */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredMemes.map((meme) => (
@@ -181,7 +201,7 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
         </div>
       </section>
 
-      {/* Submit Satire Modal */}
+      {/* Quick Submit Satire Modal */}
       {submitModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
@@ -195,7 +215,7 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
               </div>
               <button
                 onClick={() => setSubmitModalOpen(false)}
-                className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1"
+                className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -267,13 +287,13 @@ export const MadAdvertisingPage: React.FC<MadAdvertisingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSubmitModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-xl"
+                  className="px-4 py-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md"
+                  className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Publish to Gallery</span>

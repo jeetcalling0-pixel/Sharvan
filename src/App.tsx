@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
 import { ShareModal } from './components/ShareModal';
+import { MemeDiscussionModal } from './components/MemeDiscussionModal';
 import { Toast, ToastProps } from './components/Toast';
 import { BackToTop } from './components/BackToTop';
 
@@ -11,18 +12,19 @@ import { SpiritualityPage } from './pages/SpiritualityPage';
 import { MadAdvertisingPage } from './pages/MadAdvertisingPage';
 import { PoliticsPage } from './pages/PoliticsPage';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
+import { PublishStudioPage } from './pages/PublishStudioPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 
-import { Article, MemePost } from './types';
+import { Article, MemePost, CategoryType } from './types';
 import { getStoredTheme, setStoredTheme } from './utils/storage';
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      return window.location.pathname || '/';
+      return window.location.pathname + window.location.search || '/';
     }
     return '/';
   });
@@ -33,10 +35,13 @@ export default function App() {
     isOpen: boolean;
     title: string;
     url?: string;
+    category?: string;
   }>({
     isOpen: false,
     title: '',
   });
+
+  const [activeMemeForDiscussion, setActiveMemeForDiscussion] = useState<MemePost | null>(null);
   const [toast, setToast] = useState<ToastProps | null>(null);
 
   // Initialize theme on mount
@@ -49,7 +54,7 @@ export default function App() {
   // Listen to browser back/forward buttons
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPath(window.location.pathname || '/');
+      setCurrentPath(window.location.pathname + window.location.search || '/');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -90,31 +95,37 @@ export default function App() {
   };
 
   const handleOpenArticleShare = (article: Article) => {
-    const url = typeof window !== 'undefined' ? `${window.location.origin}/article/${article.slug}` : '';
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const url = `${origin}/article/${article.slug}`;
     setShareModalData({
       isOpen: true,
       title: article.title,
       url,
+      category: article.category,
     });
   };
 
   const handleOpenMemeShare = (title: string, customUrl?: string) => {
-    const url = customUrl || (typeof window !== 'undefined' ? `${window.location.origin}/mad-advertising` : '');
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const url = customUrl || `${origin}/mad-advertising`;
     setShareModalData({
       isOpen: true,
       title,
       url,
+      category: 'Mad Advertising',
     });
   };
 
   const handleOpenMemeComments = (meme: MemePost) => {
-    // Navigate to mad advertising or toast
-    showToast(`Viewing reactions for: "${meme.title}"`);
+    setActiveMemeForDiscussion(meme);
   };
 
+  // Helper to extract base path without query parameters
+  const basePath = currentPath.split('?')[0];
+
   const renderCurrentView = () => {
-    if (currentPath.startsWith('/article/')) {
-      const slug = currentPath.replace('/article/', '');
+    if (basePath.startsWith('/article/')) {
+      const slug = basePath.replace('/article/', '');
       return (
         <ArticleDetailPage
           slug={slug}
@@ -126,7 +137,23 @@ export default function App() {
       );
     }
 
-    switch (currentPath) {
+    if (basePath === '/publish' || basePath === '/write' || basePath === '/admin') {
+      let initialCat: CategoryType | 'memes' = 'spirituality';
+      if (currentPath.includes('category=mad-advertising')) initialCat = 'mad-advertising';
+      else if (currentPath.includes('category=politics')) initialCat = 'politics';
+      else if (currentPath.includes('category=memes')) initialCat = 'memes';
+
+      return (
+        <PublishStudioPage
+          initialCategory={initialCat}
+          onNavigate={navigateTo}
+          onReadArticle={(slug) => navigateTo(`/article/${slug}`)}
+          onToast={showToast}
+        />
+      );
+    }
+
+    switch (basePath) {
       case '/spirituality':
         return (
           <SpiritualityPage
@@ -191,7 +218,7 @@ export default function App() {
       
       {/* Sticky Navigation Header */}
       <Navbar
-        currentPath={currentPath}
+        currentPath={basePath}
         onNavigate={navigateTo}
         onOpenSearch={() => setSearchOpen(true)}
         theme={theme}
@@ -219,6 +246,16 @@ export default function App() {
         onClose={() => setShareModalData({ isOpen: false, title: '' })}
         title={shareModalData.title}
         url={shareModalData.url}
+        category={shareModalData.category}
+        onToast={showToast}
+      />
+
+      {/* Meme Discussion & Reactions Modal */}
+      <MemeDiscussionModal
+        meme={activeMemeForDiscussion}
+        isOpen={Boolean(activeMemeForDiscussion)}
+        onClose={() => setActiveMemeForDiscussion(null)}
+        onShare={handleOpenMemeShare}
         onToast={showToast}
       />
 

@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
-import { Compass, Sparkles, BookOpen, Quote, Heart, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Compass, Sparkles, BookOpen, Quote, Heart, ArrowRight, PenTool } from 'lucide-react';
 import { ContentCard } from '../components/ContentCard';
 import { ContactStrip } from '../components/ContactStrip';
-import { SAMPLE_ARTICLES } from '../data/siteData';
+import { getAllArticles } from '../utils/storage';
 import { Article } from '../types';
 
 interface SpiritualityPageProps {
   onNavigate: (path: string) => void;
   onReadArticle: (slug: string) => void;
   onShareArticle: (article: Article) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 export const SpiritualityPage: React.FC<SpiritualityPageProps> = ({
@@ -19,8 +19,17 @@ export const SpiritualityPage: React.FC<SpiritualityPageProps> = ({
   onToast,
 }) => {
   const [selectedSubCategory, setSelectedSubCategory] = useState<string>('all');
+  const [articles, setArticles] = useState<Article[]>(() =>
+    getAllArticles().filter((a) => a.category === 'spirituality')
+  );
 
-  const spiritualityArticles = SAMPLE_ARTICLES.filter((a) => a.category === 'spirituality');
+  useEffect(() => {
+    const handleContentUpdated = () => {
+      setArticles(getAllArticles().filter((a) => a.category === 'spirituality'));
+    };
+    window.addEventListener('sss_content_updated', handleContentUpdated);
+    return () => window.removeEventListener('sss_content_updated', handleContentUpdated);
+  }, []);
 
   const subCategories = [
     { id: 'all', label: 'All Contemplations' },
@@ -30,10 +39,10 @@ export const SpiritualityPage: React.FC<SpiritualityPageProps> = ({
   ];
 
   const filteredArticles = selectedSubCategory === 'all'
-    ? spiritualityArticles
-    : spiritualityArticles.filter((a) => a.subCategory === selectedSubCategory);
+    ? articles
+    : articles.filter((a) => a.subCategory.toLowerCase().includes(selectedSubCategory.toLowerCase()));
 
-  const featuredSpiritual = spiritualityArticles[0];
+  const featuredSpiritual = articles[0];
 
   return (
     <div className="min-h-screen bg-[#FAF7F0] dark:bg-[#121212] text-[#171717] dark:text-zinc-100 transition-colors">
@@ -58,6 +67,17 @@ export const SpiritualityPage: React.FC<SpiritualityPageProps> = ({
           <p className="mt-3 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-sans-modern max-w-2xl mx-auto">
             Exploring Advaita, Gita ethics, Buddhist mindfulness, and classical Indian thought—stripped of dogma, superstition, and commercial packaging.
           </p>
+
+          {/* Owner Write Provision CTA */}
+          <div className="mt-6">
+            <button
+              onClick={() => onNavigate('/publish?category=spirituality')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer font-sans-modern"
+            >
+              <PenTool className="w-4 h-4" />
+              <span>Write & Post Spirituality Story</span>
+            </button>
+          </div>
         </div>
       </section>
 
